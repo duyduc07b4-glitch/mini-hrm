@@ -1,0 +1,26 @@
+name: CI — cổng kiểm tra bắt buộc
+
+# Mọi pull request đều phải qua đủ 4 cổng này mới được merge:
+# lint (nội quy) -> typecheck (kiểu) -> depcruise (ranh giới lớp) -> test (+ độ phủ domain)
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Cổng 1+2+3 — lint, kiểu, ranh giới lớp
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run depcruise
+      - name: Cổng 4 — test + độ phủ lớp domain (≥80%)
+        run: npm run test:coverage

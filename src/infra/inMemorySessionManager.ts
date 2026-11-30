@@ -18,4 +18,13 @@ export class InMemorySessionManager implements SessionManager {
   destroy(token: string): void {
     this.sessions.delete(token);
   }
+
+  destroyAllForUserExcept(userId: string, keepToken: string | null): void {
+    // Xóa phần tử trong lúc duyệt Map là an toàn trong JavaScript.
+    for (const [token, ownerId] of this.sessions) {
+      if (ownerId === userId && token !== keepToken) {
+        this.sessions.delete(token);
+      }
+    }
+  }
 }

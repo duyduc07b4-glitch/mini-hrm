@@ -66,4 +66,24 @@ describe("InMemorySessionManager", () => {
     sessions.destroy(token);
     expect(sessions.userIdFor(token)).toBeNull();
   });
+
+  it("destroyAllForUserExcept: hủy mọi phiên của người dùng trừ phiên giữ lại; người khác không ảnh hưởng", () => {
+    const sessions = new InMemorySessionManager();
+    const giuLai = sessions.create("u-admin");
+    const biHuy = sessions.create("u-admin");
+    const nguoiKhac = sessions.create("u-nhan-vien");
+    sessions.destroyAllForUserExcept("u-admin", giuLai);
+    expect(sessions.userIdFor(giuLai)).toBe("u-admin");
+    expect(sessions.userIdFor(biHuy)).toBeNull();
+    expect(sessions.userIdFor(nguoiKhac)).toBe("u-nhan-vien");
+  });
+
+  it("destroyAllForUserExcept với keepToken = null -> hủy toàn bộ phiên của người dùng đó", () => {
+    const sessions = new InMemorySessionManager();
+    const mot = sessions.create("u-admin");
+    const hai = sessions.create("u-admin");
+    sessions.destroyAllForUserExcept("u-admin", null);
+    expect(sessions.userIdFor(mot)).toBeNull();
+    expect(sessions.userIdFor(hai)).toBeNull();
+  });
 });

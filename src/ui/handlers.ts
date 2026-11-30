@@ -165,6 +165,17 @@ async function handleApi(
     return json(200, user);
   }
 
+  if (resource === "change-password" && req.method === "POST") {
+    // Mọi người dùng đã đăng nhập (quản trị lẫn nhân viên) tự đổi mật khẩu
+    // của chính mình; user ở đây đã được xác thực từ phiên đăng nhập.
+    await services.auth.changePassword(user.id, {
+      currentPassword: str(req.body, "currentPassword"),
+      newPassword: str(req.body, "newPassword"),
+      confirmPassword: str(req.body, "confirmPassword"),
+    });
+    return json(200, { ok: true });
+  }
+
   if (resource === "dashboard" && req.method === "GET") {
     const year = Number(todayString().slice(0, 4));
     return json(200, await services.dashboard.summary(year));

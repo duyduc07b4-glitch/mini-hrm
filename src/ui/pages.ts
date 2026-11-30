@@ -120,6 +120,7 @@ export function appPageHtml(user: PublicUser): string {
     <button onclick="showSection('leave')">Nghỉ phép</button>
     <button onclick="showSection('attendance')">Chấm công</button>
     <button onclick="showSection('attendance-report')">Báo cáo tháng</button>
+    <button onclick="showSection('change-password')">Đổi mật khẩu</button>
   </nav>
   <span class="spacer"></span>
   <span>${escapeHtml(user.displayName)} (${escapeHtml(user.email)})</span>
@@ -264,6 +265,16 @@ export function appPageHtml(user: PublicUser): string {
       <thead><tr><th>Mã NV</th><th>Họ tên</th><th>Phòng ban</th><th>Số ngày công</th><th>Số ngày đi muộn</th><th>Tổng giờ làm</th></tr></thead>
       <tbody id="report-tbody"></tbody>
     </table>
+  </section>
+
+  <section id="sec-change-password" style="display:none">
+    <div class="card">
+      <h3>Đổi mật khẩu</h3>
+      <div class="field"><label>Mật khẩu hiện tại</label><input id="cp-current" type="password" autocomplete="current-password"><div class="field-error" id="cp-err-currentPassword"></div></div>
+      <div class="field"><label>Mật khẩu mới (ít nhất 8 ký tự)</label><input id="cp-new" type="password" autocomplete="new-password"><div class="field-error" id="cp-err-newPassword"></div></div>
+      <div class="field"><label>Nhập lại mật khẩu mới</label><input id="cp-confirm" type="password" autocomplete="new-password"><div class="field-error" id="cp-err-confirmPassword"></div></div>
+      <button class="primary" onclick="changePassword()">Đổi mật khẩu</button>
+    </div>
   </section>
 </main>
 <div id="toast"></div>

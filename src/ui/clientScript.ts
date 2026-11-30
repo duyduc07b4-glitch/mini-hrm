@@ -30,7 +30,7 @@ function toast(msg) {
   setTimeout(function () { t.style.display = 'none'; }, 2600);
 }
 function showSection(name) {
-  ['dashboard', 'employees', 'employee-form', 'employee-detail', 'departments', 'leave', 'attendance', 'attendance-report']
+  ['dashboard', 'employees', 'employee-form', 'employee-detail', 'departments', 'leave', 'attendance', 'attendance-report', 'change-password']
     .forEach(function (s) { el('sec-' + s).style.display = s === name ? 'block' : 'none'; });
   if (name === 'dashboard') loadDashboard();
   if (name === 'employees') loadEmployees();
@@ -415,6 +415,41 @@ function loadAttendanceReport() {
         '<td>' + Number(r.totalWorkHours).toFixed(2) + '</td></tr>';
     }).join('');
   }).catch(function () { toast('Không tải được báo cáo chấm công'); });
+}
+
+/* ---------- Đổi mật khẩu ---------- */
+function changePassword() {
+  ['currentPassword', 'newPassword', 'confirmPassword'].forEach(function (f) {
+    el('cp-err-' + f).textContent = '';
+  });
+  var payload = {
+    currentPassword: el('cp-current').value,
+    newPassword: el('cp-new').value,
+    confirmPassword: el('cp-confirm').value
+  };
+  fetch('/api/change-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then(function (r) {
+    return r.json().then(function (j) {
+      if (!r.ok) {
+        if (j.fields) {
+          Object.keys(j.fields).forEach(function (f) {
+            var n = el('cp-err-' + f);
+            if (n) n.textContent = j.fields[f];
+          });
+        } else {
+          alert(j.message || 'Không đổi được mật khẩu');
+        }
+        return;
+      }
+      el('cp-current').value = '';
+      el('cp-new').value = '';
+      el('cp-confirm').value = '';
+      toast('Đổi mật khẩu thành công');
+    });
+  }).catch(function () { alert('Không đổi được mật khẩu'); });
 }
 
 /* ---------- Khởi động ---------- */

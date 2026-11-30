@@ -642,3 +642,143 @@ describe("nhập nhân viên từ CSV qua API", () => {
     expect(CLIENT_JS).toContain("/api/employees/import");
   });
 });
+
+describe("đổi mật khẩu qua HTTP", () => {
+  it("chưa đăng nhập gọi API đổi mật khẩu -> 401 như các API khác", async () => {
+    const services = makeServices();
+    const res = await handleRequest(
+      services,
+      req("POST", "/api/change-password", {
+        body: {
+          currentPassword: "admin123",
+          newPassword: "mat-khau-moi-1",
+          confirmPassword: "mat-khau-moi-1",
+        },
+      }),
+    );
+    expect(res.status).toBe(401);
+    expect((JSON.parse(res.body) as { code: string }).code).toBe("UNAUTHORIZED");
+  });
+
+  it("đổi qua API -> 200; đăng nhập lại bằng mật khẩu mới được, mật khẩu cũ bị 401; phiên hiện tại vẫn vào được app", async () => {
+    const services = makeServices();
+    const token = await loginToken(services, "admin@demo.com", "admin123");
+    const changed = await handleRequest(
+      services,
+      req("POST", "/api/change-password", {
+        token,
+        body: {
+          currentPassword: "admin123",
+          newPassword: "mat-khau-moi-1",
+          confirmPassword: "mat-khau-moi-1",
+        },
+      }),
+    );
+    expect(changed.status).toBe(200);
+    expect(JSON.parse(changed.body)).toEqual({ ok: true });
+    // Phiên đang dùng giữ nguyên hiệu lực sau khi đổi mật khẩu.
+    const app = await handleRequest(services, req("GET", "/app", { token }));
+    expect(app.status).toBe(200);
+    const newLogin = await handleRequest(
+      services,
+      req("POST", "/api/login", {
+        body: { email: "admin@demo.com", password: "mat-khau-moi-1" },
+      }),
+    );
+    expect(newLogin.status).toBe(200);
+    const oldLogin = await handleRequest(
+      services,
+      req("POST", "/api/login", {
+        body: { email: "admin@demo.com", password: "admin123" },
+      }),
+    );
+    expect(oldLogin.status).toBe(401);
+    expect((JSON.parse(oldLogin.body) as { code: string }).code).toBe(
+      "INVALID_CREDENTIALS",
+    );
+  });
+
+  it("sai mật khẩu hiện tại qua API -> 400 VALIDATION kèm lỗi ở trường currentPassword, mật khẩu không đổi", async () => {
+    const services = makeServices();
+    const token = await loginToken(services, "an.nguyen@demo.com", "123456");
+    const res = await handleRequest(
+      services,
+      req("POST", "/api/change-password", {
+        token,
+        body: {
+          currentPassword: "sai-roi-neh",
+          newPassword: "mat-khau-moi-1",
+          confirmPassword: "mat-khau-moi-1",
+        },
+      }),
+    );
+    expect(res.status).toBe(400);
+    const parsed = JSON.parse(res.body) as {
+      code: string;
+      fields?: Record<string, string>;
+    };
+    expect(parsed.code).toBe("VALIDATION");
+    expect(parsed.fields?.currentPassword).toBe("Mật khẩu hiện tại không đúng");
+    const stillWorks = await handleRequest(
+      services,
+      req("POST", "/api/login", {
+        body: { email: "an.nguyen@demo.com", password: "123456" },
+      }),
+    );
+    expect(stillWorks.status).toBe(200);
+  });
+
+  it("mật khẩu mới ngắn / nhập lại không khớp qua API -> 400 kèm lỗi đúng trường", async () => {
+    const services = makeServices();
+    const token = await loginToken(services, "admin@demo.com", "admin123");
+    const short = await handleRequest(
+      services,
+      req("POST", "/api/change-password", {
+        token,
+        body: {
+          currentPassword: "admin123",
+          newPassword: "ngan1",
+          confirmPassword: "ngan1",
+        },
+      }),
+    );
+    expect(short.status).toBe(400);
+    expect(
+      (JSON.parse(short.body) as { fields?: Record<string, string> }).fields
+        ?.newPassword,
+    ).toContain("ít nhất 8 ký tự");
+    const mismatch = await handleRequest(
+      services,
+      req("POST", "/api/change-password", {
+        token,
+        body: {
+          currentPassword: "admin123",
+          newPassword: "mat-khau-moi-1",
+          confirmPassword: "mat-khau-moi-2",
+        },
+      }),
+    );
+    expect(mismatch.status).toBe(400);
+    expect(
+      (JSON.parse(mismatch.body) as { fields?: Record<string, string> }).fields
+        ?.confirmPassword,
+    ).toBe("Mật khẩu nhập lại không khớp");
+  });
+
+  it("trang app có mục Đổi mật khẩu và client script gọi đúng API", () => {
+    const page = appPageHtml({
+      id: "u-NV001",
+      email: "an.nguyen@demo.com",
+      role: "employee",
+      employeeId: "NV001",
+      displayName: "Nguyễn Văn An",
+    });
+    expect(page).toContain('id="sec-change-password"');
+    expect(page).toContain('id="cp-current"');
+    expect(page).toContain('id="cp-new"');
+    expect(page).toContain('id="cp-confirm"');
+    expect(page).toContain("Đổi mật khẩu");
+    expect(CLIENT_JS).toContain("changePassword");
+    expect(CLIENT_JS).toContain("/api/change-password");
+  });
+});

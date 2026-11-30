@@ -1,6 +1,6 @@
 // Nghiệp vụ đăng nhập / đăng xuất / phiên làm việc.
 import { BaseService } from "./baseService.js";
-import { DomainError, validationError } from "./errors.js";
+import { DomainError, notFound, validationError } from "./errors.js";
 import type { HrmRepository, PasswordHasher, SessionManager } from "./ports.js";
 import type { Role, User } from "./types.js";
 import { isBlank, isValidEmail } from "./validation.js";
@@ -22,6 +22,15 @@ export function toPublicUser(user: User): PublicUser {
     displayName: user.displayName,
   };
 }
+
+export interface ChangePasswordInput {
+  currentPassword?: string;
+  newPassword?: string;
+  confirmPassword?: string;
+}
+
+/** Độ dài tối thiểu của mật khẩu mới khi người dùng tự đổi mật khẩu. */
+export const MIN_NEW_PASSWORD_LENGTH = 8;
 
 export class AuthService extends BaseService {
   constructor(
@@ -78,5 +87,55 @@ export class AuthService extends BaseService {
     if (token) {
       this.sessions.destroy(token);
     }
+  }
+
+  /**
+   * Người dùng đã đăng nhập tự đổi mật khẩu của chính mình.
+   * Mật khẩu hiện tại phải khớp với hash đang lưu (qua cổng PasswordHasher);
+   * mật khẩu mới tối thiểu MIN_NEW_PASSWORD_LENGTH ký tự, khác mật khẩu hiện
+   * tại và phải nhập lại khớp. Đổi xong, hash mới được lưu qua repository như
+   * mọi cập nhật người dùng khác; phiên đang dùng giữ nguyên hiệu lực.
+   *
+   * GIỚI HẠN ĐÃ BIẾT: cổng SessionManager hiện không có cách liệt kê/hủy
+   * phiên theo người dùng, nên các phiên khác của cùng người dùng (thiết bị
+   * khác) KHÔNG bị vô hiệu khi đổi mật khẩu — chúng chỉ hết hiệu lực khi
+   * người dùng đăng xuất ở thiết bị đó hoặc server khởi động lại.
+   */
+  async changePassword(
+    userId: string,
+    input: ChangePasswordInput,
+  ): Promise<void> {
+    const state = await this.load();
+    const user = state.users.find((u) => u.id === userId);
+    if (!user) {
+      throw notFound("người dùng");
+    }
+    const currentPassword = input.currentPassword ?? "";
+    const newPassword = input.newPassword ?? "";
+    const confirmPassword = input.confirmPassword ?? "";
+    const fields: Record<string, string> = {};
+    const currentMatches =
+      !isBlank(currentPassword) &&
+      this.hasher.verify(currentPassword, user.passwordHash);
+    if (isBlank(currentPassword)) {
+      fields.currentPassword = "Mật khẩu hiện tại không được để trống";
+    } else if (!currentMatches) {
+      fields.currentPassword = "Mật khẩu hiện tại không đúng";
+    }
+    if (isBlank(newPassword)) {
+      fields.newPassword = "Mật khẩu mới không được để trống";
+    } else if (newPassword.length < MIN_NEW_PASSWORD_LENGTH) {
+      fields.newPassword = `Mật khẩu mới phải có ít nhất ${MIN_NEW_PASSWORD_LENGTH} ký tự`;
+    } else if (currentMatches && newPassword === currentPassword) {
+      fields.newPassword = "Mật khẩu mới phải khác mật khẩu hiện tại";
+    }
+    if (confirmPassword !== newPassword) {
+      fields.confirmPassword = "Mật khẩu nhập lại không khớp";
+    }
+    if (Object.keys(fields).length > 0) {
+      throw validationError(fields);
+    }
+    user.passwordHash = this.hasher.hash(newPassword);
+    await this.save(state);
   }
 }

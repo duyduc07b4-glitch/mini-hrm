@@ -65,3 +65,107 @@ describe("AuthService.login", () => {
     expect(await auth.currentUser(token)).toBeNull();
   });
 });
+
+describe("AuthService.changePassword", () => {
+  it("đổi đúng mật khẩu hiện tại -> đăng nhập bằng mật khẩu mới được, mật khẩu cũ bị từ chối, phiên hiện tại còn hiệu lực", async () => {
+    const auth = makeAuth();
+    const { token, user } = await auth.login("admin@demo.com", "admin123");
+    await auth.changePassword(user.id, {
+      currentPassword: "admin123",
+      newPassword: "mat-khau-moi-1",
+      confirmPassword: "mat-khau-moi-1",
+    });
+    // Phiên đang dùng không bị hủy khi đổi mật khẩu.
+    expect((await auth.currentUser(token))?.email).toBe("admin@demo.com");
+    const relogin = await auth.login("admin@demo.com", "mat-khau-moi-1");
+    expect(relogin.user.id).toBe(user.id);
+    await expect(auth.login("admin@demo.com", "admin123")).rejects.toMatchObject({
+      code: "INVALID_CREDENTIALS",
+      message: "Email hoặc mật khẩu không đúng",
+    });
+  });
+
+  it("nhân viên cũng tự đổi được mật khẩu của chính mình", async () => {
+    const auth = makeAuth();
+    const { user } = await auth.login("an.nguyen@demo.com", "123456");
+    await auth.changePassword(user.id, {
+      currentPassword: "123456",
+      newPassword: "mk-moi-cua-an",
+      confirmPassword: "mk-moi-cua-an",
+    });
+    const relogin = await auth.login("an.nguyen@demo.com", "mk-moi-cua-an");
+    expect(relogin.user.employeeId).toBe("NV001");
+    await expect(auth.login("an.nguyen@demo.com", "123456")).rejects.toMatchObject({
+      code: "INVALID_CREDENTIALS",
+    });
+  });
+
+  it("sai mật khẩu hiện tại -> lỗi ở trường currentPassword, mật khẩu không đổi", async () => {
+    const auth = makeAuth();
+    const { user } = await auth.login("admin@demo.com", "admin123");
+    const error = await auth
+      .changePassword(user.id, {
+        currentPassword: "khong-dung-dau",
+        newPassword: "mat-khau-moi-1",
+        confirmPassword: "mat-khau-moi-1",
+      })
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(DomainError);
+    expect((error as DomainError).fields?.currentPassword).toBe(
+      "Mật khẩu hiện tại không đúng",
+    );
+    const relogin = await auth.login("admin@demo.com", "admin123");
+    expect(relogin.user.id).toBe(user.id);
+  });
+
+  it("mật khẩu mới ngắn hơn 8 ký tự -> lỗi ở trường newPassword, mật khẩu không đổi", async () => {
+    const auth = makeAuth();
+    const { user } = await auth.login("admin@demo.com", "admin123");
+    const error = await auth
+      .changePassword(user.id, {
+        currentPassword: "admin123",
+        newPassword: "ngan1",
+        confirmPassword: "ngan1",
+      })
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(DomainError);
+    expect((error as DomainError).fields?.newPassword).toContain("ít nhất 8 ký tự");
+    await expect(auth.login("admin@demo.com", "admin123")).resolves.toBeTruthy();
+  });
+
+  it("nhập lại mật khẩu mới không khớp -> lỗi ở trường confirmPassword, mật khẩu không đổi", async () => {
+    const auth = makeAuth();
+    const { user } = await auth.login("admin@demo.com", "admin123");
+    const error = await auth
+      .changePassword(user.id, {
+        currentPassword: "admin123",
+        newPassword: "mat-khau-moi-1",
+        confirmPassword: "mat-khau-moi-2",
+      })
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(DomainError);
+    expect((error as DomainError).fields?.confirmPassword).toBe(
+      "Mật khẩu nhập lại không khớp",
+    );
+    await expect(auth.login("admin@demo.com", "admin123")).resolves.toBeTruthy();
+  });
+
+  it("mật khẩu mới trùng mật khẩu hiện tại -> lỗi ở trường newPassword, mật khẩu không đổi", async () => {
+    const auth = makeAuth();
+    // admin123 có đúng 8 ký tự nên không vướng luật độ dài — bắt đúng luật
+    // "mật khẩu mới phải khác mật khẩu hiện tại".
+    const { user } = await auth.login("admin@demo.com", "admin123");
+    const error = await auth
+      .changePassword(user.id, {
+        currentPassword: "admin123",
+        newPassword: "admin123",
+        confirmPassword: "admin123",
+      })
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(DomainError);
+    expect((error as DomainError).fields?.newPassword).toBe(
+      "Mật khẩu mới phải khác mật khẩu hiện tại",
+    );
+    await expect(auth.login("admin@demo.com", "admin123")).resolves.toBeTruthy();
+  });
+});

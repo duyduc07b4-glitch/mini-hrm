@@ -4,6 +4,20 @@ All notable changes to Mini HRM are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Change password** — every signed-in user (admin or employee) can change
+  their own password from the new "Đổi mật khẩu" section
+  (`POST /api/change-password`): the current password is verified against
+  the stored scrypt hash, the new password must be at least 8 characters,
+  must differ from the current one and must be typed twice; each failure is
+  reported per field in Vietnamese and changes nothing. The current session
+  stays signed in. Known limitation: sessions on other devices are not
+  revoked, because the session manager has no way to list or destroy
+  sessions per user — they end on logout or server restart.
+
 ## [0.1.0] — 2026-11-28
 
 First release. A small but real, working HR management app for small

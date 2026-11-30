@@ -38,7 +38,13 @@ changes the port (default 3000).
 
 - **Authentication** — login/logout with server-side sessions; passwords are
   stored only as scrypt hashes, never in plain text. Unauthenticated visits
-  are redirected to the login page.
+  are redirected to the login page. Every signed-in user (admin or employee)
+  can change their own password (Đổi mật khẩu): the current password must be
+  verified, the new one needs at least 8 characters, must differ from the
+  current password and must be typed twice; the current session stays
+  signed in. Known limitation: sessions on other devices are *not* revoked
+  on password change, because the session manager cannot list or destroy
+  sessions per user — they end on logout or server restart.
 - **Dashboard** — total employees, total departments, pending leave
   requests, and a per-department headcount chart that always reconciles
   with the employee list.

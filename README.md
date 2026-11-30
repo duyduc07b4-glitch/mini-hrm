@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)
 ![Gates](https://img.shields.io/badge/gates-lint%20%7C%20types%20%7C%20layers%20%7C%20tests-brightgreen)
-![Tests](https://img.shields.io/badge/tests-131%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-137%20passing-brightgreen)
 
 > **The first real product built by the AI factory** on top of the
 > [`ai-factory-template`](../ai-factory-template) — the tidy software-factory
@@ -129,7 +129,7 @@ prove persistence — is recorded in
 
 Release history lives in [`CHANGELOG.md`](CHANGELOG.md); the notes for
 the current release are in
-[`RELEASE-NOTES-v0.2.0.md`](RELEASE-NOTES-v0.2.0.md).
+[`RELEASE-NOTES-v0.3.0.md`](RELEASE-NOTES-v0.3.0.md).
 
 ## Scope notes
 

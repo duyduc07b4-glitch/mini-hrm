@@ -6,6 +6,13 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-11-30
+
+Session-persistence release: login sessions are now stored server-side
+in a JSON file (hashed tokens only) and survive server restarts, so a
+restart no longer signs everyone out. No data migration — existing data
+files and demo accounts work unchanged.
+
 ### Changed
 
 - **Sessions now survive server restarts** — the composition root wires a

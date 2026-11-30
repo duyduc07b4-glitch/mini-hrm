@@ -31,7 +31,9 @@ Demo accounts (seed data: 4 departments, 20 employees):
 | Employee | any seeded employee email, e.g. `an.nguyen@demo.com` | `123456` |
 
 Data persists to a JSON file (`data/hrm.json` by default; override with
-`HRM_DATA_FILE`). Delete that file to reset to the seed data. `PORT`
+`HRM_DATA_FILE`). Delete that file to reset to the seed data. Login
+sessions persist separately to `sessions.json` next to the data file
+(override with `HRM_SESSIONS_FILE`) — see Authentication below. `PORT`
 changes the port (default 3000).
 
 ## Features
@@ -45,7 +47,13 @@ changes the port (default 3000).
   signed in, and every *other* session of the same user is revoked on a
   successful change — other devices must sign in again with the new
   password. Sessions of other users are never affected, and a failed
-  change attempt revokes nothing.
+  change attempt revokes nothing. Sessions are stored server-side in a
+  JSON file and **survive server restarts** — restarting the server no
+  longer signs everyone out. The file stores only SHA-256 hashes of the
+  session tokens, never the tokens themselves, so leaking the file does
+  not leak live sessions; deleting the file signs everyone out.
+  Sessions have no expiry (unchanged); if a stored record ever carries
+  an expiry, expired records are pruned when the server starts.
 - **Dashboard** — total employees, total departments, pending leave
   requests, and a per-department headcount chart that always reconciles
   with the employee list.
@@ -91,7 +99,8 @@ src/ui/       HTTP routing + HTML pages. Talks only to domain services.
 src/domain/   Pure business logic: types, validation, services.
               Defines ports (repository, password hasher, sessions).
 src/infra/    Port implementations: JSON-file repository, scrypt hasher,
-              in-memory session manager.
+              JSON-file session manager (persistent sessions, hashed
+              tokens) plus an in-memory session manager.
 src/main.ts   Composition root — the only place the layers are wired.
 ```
 
@@ -106,7 +115,7 @@ src/main.ts   Composition root — the only place the layers are wired.
 ## Verification
 
 ```bash
-npm run check          # lint + typecheck + depcruise + tests (131 tests)
+npm run check          # lint + typecheck + depcruise + tests (137 tests)
 npm run test:coverage  # domain coverage: 96.3% lines, 100% functions, 82.3% branches
 ```
 

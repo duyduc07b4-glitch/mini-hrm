@@ -6,6 +6,28 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Sessions now survive server restarts** — the composition root wires a
+  new `FileSessionManager` (infra) instead of the in-memory one. Sessions
+  are persisted to `sessions.json` next to the data file (override with
+  `HRM_SESSIONS_FILE`), written atomically (temp file + rename, the same
+  discipline as the data repository), and reloaded on startup, so a
+  restart no longer signs everyone out. The file stores only the SHA-256
+  hash of each token — never the raw token — so leaking the file does not
+  leak live sessions. Password changes still revoke the user's other
+  sessions, and those revocations are persisted too (verified end-to-end
+  against a real server across restarts). Session lifetime rules are
+  unchanged (sessions have no expiry); stored records that do carry an
+  expiry are pruned on load. Honest remaining limits: deleting
+  `sessions.json` signs everyone out; the file's hashes cannot be used
+  as tokens, but anyone who can write the file can forge session records,
+  so it needs the same protection as the data file; and the storage model
+  is still one server process at a time — two processes sharing one
+  sessions file can overwrite each other's latest writes. A corrupt
+  sessions file fails closed (everyone signs in again) instead of
+  crashing the server.
+
 ## [0.2.0] — 2026-11-30
 
 Account-security release: signed-in users can now change their own

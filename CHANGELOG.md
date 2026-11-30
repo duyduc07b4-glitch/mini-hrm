@@ -6,6 +6,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-11-30
+
+Account-security release: signed-in users can now change their own
+password, and a successful change signs out every other device. No data
+migration — existing data files and demo accounts work unchanged.
+
 ### Added
 
 - **Change password** — every signed-in user (admin or employee) can change

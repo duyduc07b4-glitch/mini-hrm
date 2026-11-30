@@ -14,9 +14,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   the stored scrypt hash, the new password must be at least 8 characters,
   must differ from the current one and must be typed twice; each failure is
   reported per field in Vietnamese and changes nothing. The current session
-  stays signed in. Known limitation: sessions on other devices are not
-  revoked, because the session manager has no way to list or destroy
-  sessions per user — they end on logout or server restart.
+  stays signed in; on a successful change, all other sessions of the same
+  user are revoked (the `SessionManager` port gained
+  `destroyAllForUserExcept`), so other devices must sign in again with the
+  new password. Sessions of other users are never affected.
 
 ## [0.1.0] — 2026-11-28
 

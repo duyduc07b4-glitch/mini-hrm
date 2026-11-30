@@ -42,9 +42,10 @@ changes the port (default 3000).
   can change their own password (Đổi mật khẩu): the current password must be
   verified, the new one needs at least 8 characters, must differ from the
   current password and must be typed twice; the current session stays
-  signed in. Known limitation: sessions on other devices are *not* revoked
-  on password change, because the session manager cannot list or destroy
-  sessions per user — they end on logout or server restart.
+  signed in, and every *other* session of the same user is revoked on a
+  successful change — other devices must sign in again with the new
+  password. Sessions of other users are never affected, and a failed
+  change attempt revokes nothing.
 - **Dashboard** — total employees, total departments, pending leave
   requests, and a per-department headcount chart that always reconciles
   with the employee list.

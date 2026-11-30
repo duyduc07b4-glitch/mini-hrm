@@ -70,7 +70,7 @@ describe("AuthService.changePassword", () => {
   it("đổi đúng mật khẩu hiện tại -> đăng nhập bằng mật khẩu mới được, mật khẩu cũ bị từ chối, phiên hiện tại còn hiệu lực", async () => {
     const auth = makeAuth();
     const { token, user } = await auth.login("admin@demo.com", "admin123");
-    await auth.changePassword(user.id, {
+    await auth.changePassword(user.id, token, {
       currentPassword: "admin123",
       newPassword: "mat-khau-moi-1",
       confirmPassword: "mat-khau-moi-1",
@@ -87,8 +87,8 @@ describe("AuthService.changePassword", () => {
 
   it("nhân viên cũng tự đổi được mật khẩu của chính mình", async () => {
     const auth = makeAuth();
-    const { user } = await auth.login("an.nguyen@demo.com", "123456");
-    await auth.changePassword(user.id, {
+    const { token, user } = await auth.login("an.nguyen@demo.com", "123456");
+    await auth.changePassword(user.id, token, {
       currentPassword: "123456",
       newPassword: "mk-moi-cua-an",
       confirmPassword: "mk-moi-cua-an",
@@ -102,9 +102,9 @@ describe("AuthService.changePassword", () => {
 
   it("sai mật khẩu hiện tại -> lỗi ở trường currentPassword, mật khẩu không đổi", async () => {
     const auth = makeAuth();
-    const { user } = await auth.login("admin@demo.com", "admin123");
+    const { token, user } = await auth.login("admin@demo.com", "admin123");
     const error = await auth
-      .changePassword(user.id, {
+      .changePassword(user.id, token, {
         currentPassword: "khong-dung-dau",
         newPassword: "mat-khau-moi-1",
         confirmPassword: "mat-khau-moi-1",
@@ -120,9 +120,9 @@ describe("AuthService.changePassword", () => {
 
   it("mật khẩu mới ngắn hơn 8 ký tự -> lỗi ở trường newPassword, mật khẩu không đổi", async () => {
     const auth = makeAuth();
-    const { user } = await auth.login("admin@demo.com", "admin123");
+    const { token, user } = await auth.login("admin@demo.com", "admin123");
     const error = await auth
-      .changePassword(user.id, {
+      .changePassword(user.id, token, {
         currentPassword: "admin123",
         newPassword: "ngan1",
         confirmPassword: "ngan1",
@@ -135,9 +135,9 @@ describe("AuthService.changePassword", () => {
 
   it("nhập lại mật khẩu mới không khớp -> lỗi ở trường confirmPassword, mật khẩu không đổi", async () => {
     const auth = makeAuth();
-    const { user } = await auth.login("admin@demo.com", "admin123");
+    const { token, user } = await auth.login("admin@demo.com", "admin123");
     const error = await auth
-      .changePassword(user.id, {
+      .changePassword(user.id, token, {
         currentPassword: "admin123",
         newPassword: "mat-khau-moi-1",
         confirmPassword: "mat-khau-moi-2",
@@ -154,9 +154,9 @@ describe("AuthService.changePassword", () => {
     const auth = makeAuth();
     // admin123 có đúng 8 ký tự nên không vướng luật độ dài — bắt đúng luật
     // "mật khẩu mới phải khác mật khẩu hiện tại".
-    const { user } = await auth.login("admin@demo.com", "admin123");
+    const { token, user } = await auth.login("admin@demo.com", "admin123");
     const error = await auth
-      .changePassword(user.id, {
+      .changePassword(user.id, token, {
         currentPassword: "admin123",
         newPassword: "admin123",
         confirmPassword: "admin123",
@@ -167,5 +167,50 @@ describe("AuthService.changePassword", () => {
       "Mật khẩu mới phải khác mật khẩu hiện tại",
     );
     await expect(auth.login("admin@demo.com", "admin123")).resolves.toBeTruthy();
+  });
+});
+
+describe("AuthService.changePassword — hủy các phiên khác", () => {
+  it("hai phiên của cùng một người: đổi ở phiên A -> phiên B bị đá ra, phiên A vẫn dùng bình thường", async () => {
+    const auth = makeAuth();
+    const phienA = await auth.login("admin@demo.com", "admin123");
+    const phienB = await auth.login("admin@demo.com", "admin123");
+    expect(phienA.token).not.toBe(phienB.token);
+    await auth.changePassword(phienA.user.id, phienA.token, {
+      currentPassword: "admin123",
+      newPassword: "mat-khau-moi-1",
+      confirmPassword: "mat-khau-moi-1",
+    });
+    expect(await auth.currentUser(phienB.token)).toBeNull();
+    expect((await auth.currentUser(phienA.token))?.email).toBe("admin@demo.com");
+  });
+
+  it("phiên của người dùng khác không bị ảnh hưởng khi một người đổi mật khẩu", async () => {
+    const auth = makeAuth();
+    const admin = await auth.login("admin@demo.com", "admin123");
+    const nhanVien = await auth.login("an.nguyen@demo.com", "123456");
+    await auth.changePassword(admin.user.id, admin.token, {
+      currentPassword: "admin123",
+      newPassword: "mat-khau-moi-1",
+      confirmPassword: "mat-khau-moi-1",
+    });
+    expect((await auth.currentUser(nhanVien.token))?.email).toBe(
+      "an.nguyen@demo.com",
+    );
+  });
+
+  it("đổi mật khẩu thất bại (sai mật khẩu hiện tại) -> không phiên nào bị hủy", async () => {
+    const auth = makeAuth();
+    const phienA = await auth.login("admin@demo.com", "admin123");
+    const phienB = await auth.login("admin@demo.com", "admin123");
+    await expect(
+      auth.changePassword(phienA.user.id, phienA.token, {
+        currentPassword: "khong-dung-dau",
+        newPassword: "mat-khau-moi-1",
+        confirmPassword: "mat-khau-moi-1",
+      }),
+    ).rejects.toBeInstanceOf(DomainError);
+    expect((await auth.currentUser(phienA.token))?.email).toBe("admin@demo.com");
+    expect((await auth.currentUser(phienB.token))?.email).toBe("admin@demo.com");
   });
 });

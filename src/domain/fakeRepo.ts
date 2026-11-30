@@ -45,4 +45,12 @@ export class FakeSessionManager {
   destroy(token: string): void {
     this.map.delete(token);
   }
+
+  destroyAllForUserExcept(userId: string, keepToken: string | null): void {
+    for (const [token, ownerId] of this.map) {
+      if (ownerId === userId && token !== keepToken) {
+        this.map.delete(token);
+      }
+    }
+  }
 }

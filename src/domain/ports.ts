@@ -20,4 +20,10 @@ export interface SessionManager {
   create(userId: string): string;
   userIdFor(token: string): string | null;
   destroy(token: string): void;
+  /**
+   * Hủy mọi phiên của một người dùng, trừ phiên mang keepToken (phiên đang
+   * thực hiện thao tác nhạy cảm, ví dụ phiên đang đổi mật khẩu).
+   * keepToken = null nghĩa là không giữ lại phiên nào.
+   */
+  destroyAllForUserExcept(userId: string, keepToken: string | null): void;
 }

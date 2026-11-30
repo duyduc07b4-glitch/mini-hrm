@@ -94,15 +94,16 @@ export class AuthService extends BaseService {
    * Mật khẩu hiện tại phải khớp với hash đang lưu (qua cổng PasswordHasher);
    * mật khẩu mới tối thiểu MIN_NEW_PASSWORD_LENGTH ký tự, khác mật khẩu hiện
    * tại và phải nhập lại khớp. Đổi xong, hash mới được lưu qua repository như
-   * mọi cập nhật người dùng khác; phiên đang dùng giữ nguyên hiệu lực.
-   *
-   * GIỚI HẠN ĐÃ BIẾT: cổng SessionManager hiện không có cách liệt kê/hủy
-   * phiên theo người dùng, nên các phiên khác của cùng người dùng (thiết bị
-   * khác) KHÔNG bị vô hiệu khi đổi mật khẩu — chúng chỉ hết hiệu lực khi
-   * người dùng đăng xuất ở thiết bị đó hoặc server khởi động lại.
+   * mọi cập nhật người dùng khác; phiên đang dùng (currentToken) giữ nguyên
+   * hiệu lực, còn MỌI phiên khác của cùng người dùng bị hủy qua cổng
+   * SessionManager — thiết bị khác phải đăng nhập lại bằng mật khẩu mới.
+   * currentToken = null (không xác định được phiên đang dùng) thì hủy toàn
+   * bộ phiên của người dùng đó, theo hướng an toàn. Đổi thất bại (có lỗi
+   * kiểm tra) thì không phiên nào bị hủy.
    */
   async changePassword(
     userId: string,
+    currentToken: string | null,
     input: ChangePasswordInput,
   ): Promise<void> {
     const state = await this.load();
@@ -137,5 +138,8 @@ export class AuthService extends BaseService {
     }
     user.passwordHash = this.hasher.hash(newPassword);
     await this.save(state);
+    // Chỉ hủy phiên SAU khi đổi mật khẩu thành công: giữ phiên đang đổi,
+    // đá mọi phiên khác của chính người dùng này ra.
+    this.sessions.destroyAllForUserExcept(userId, currentToken);
   }
 }

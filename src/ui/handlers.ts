@@ -168,7 +168,9 @@ async function handleApi(
   if (resource === "change-password" && req.method === "POST") {
     // Mọi người dùng đã đăng nhập (quản trị lẫn nhân viên) tự đổi mật khẩu
     // của chính mình; user ở đây đã được xác thực từ phiên đăng nhập.
-    await services.auth.changePassword(user.id, {
+    // Truyền token của phiên đang gọi để service giữ phiên này và hủy mọi
+    // phiên khác của người dùng sau khi đổi thành công.
+    await services.auth.changePassword(user.id, req.token, {
       currentPassword: str(req.body, "currentPassword"),
       newPassword: str(req.body, "newPassword"),
       confirmPassword: str(req.body, "confirmPassword"),

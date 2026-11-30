@@ -698,6 +698,51 @@ describe("đổi mật khẩu qua HTTP", () => {
     );
   });
 
+  it("đổi mật khẩu ở phiên A -> phiên B của cùng người bị 401, phiên A và phiên người khác vẫn dùng được", async () => {
+    const services = makeServices();
+    const tokenA = await loginToken(services, "admin@demo.com", "admin123");
+    const tokenB = await loginToken(services, "admin@demo.com", "admin123");
+    const tokenNguoiKhac = await loginToken(
+      services,
+      "an.nguyen@demo.com",
+      "123456",
+    );
+    expect(tokenA).not.toBe(tokenB);
+    const changed = await handleRequest(
+      services,
+      req("POST", "/api/change-password", {
+        token: tokenA,
+        body: {
+          currentPassword: "admin123",
+          newPassword: "mat-khau-moi-1",
+          confirmPassword: "mat-khau-moi-1",
+        },
+      }),
+    );
+    expect(changed.status).toBe(200);
+    // Phiên B bị đá ra: API trả 401 như chưa đăng nhập.
+    const phienB = await handleRequest(
+      services,
+      req("GET", "/api/me", { token: tokenB }),
+    );
+    expect(phienB.status).toBe(401);
+    expect((JSON.parse(phienB.body) as { code: string }).code).toBe(
+      "UNAUTHORIZED",
+    );
+    // Phiên A (phiên vừa đổi mật khẩu) vẫn dùng bình thường.
+    const phienA = await handleRequest(
+      services,
+      req("GET", "/api/me", { token: tokenA }),
+    );
+    expect(phienA.status).toBe(200);
+    // Phiên của người dùng khác không bị ảnh hưởng.
+    const nguoiKhac = await handleRequest(
+      services,
+      req("GET", "/api/me", { token: tokenNguoiKhac }),
+    );
+    expect(nguoiKhac.status).toBe(200);
+  });
+
   it("sai mật khẩu hiện tại qua API -> 400 VALIDATION kèm lỗi ở trường currentPassword, mật khẩu không đổi", async () => {
     const services = makeServices();
     const token = await loginToken(services, "an.nguyen@demo.com", "123456");

@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)
 ![Gates](https://img.shields.io/badge/gates-lint%20%7C%20types%20%7C%20layers%20%7C%20tests-brightgreen)
-![Tests](https://img.shields.io/badge/tests-114%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-131%20passing-brightgreen)
 
 > **The first real product built by the AI factory** on top of the
 > [`ai-factory-template`](../ai-factory-template) — the tidy software-factory
@@ -106,8 +106,8 @@ src/main.ts   Composition root — the only place the layers are wired.
 ## Verification
 
 ```bash
-npm run check          # lint + typecheck + depcruise + tests (114 tests)
-npm run test:coverage  # domain coverage: 96.5% lines, 100% functions, 83.0% branches
+npm run check          # lint + typecheck + depcruise + tests (131 tests)
+npm run test:coverage  # domain coverage: 96.3% lines, 100% functions, 82.3% branches
 ```
 
 The 26 acceptance rules from the spec each map to an automated test
@@ -120,7 +120,7 @@ prove persistence — is recorded in
 
 Release history lives in [`CHANGELOG.md`](CHANGELOG.md); the notes for
 the current release are in
-[`RELEASE-NOTES-v0.1.0.md`](RELEASE-NOTES-v0.1.0.md).
+[`RELEASE-NOTES-v0.2.0.md`](RELEASE-NOTES-v0.2.0.md).
 
 ## Scope notes
 
